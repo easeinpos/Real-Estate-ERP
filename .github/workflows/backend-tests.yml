@@ -1,0 +1,22 @@
+name: backend-tests
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  core-domain-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run framework-independent domain test suite
+        # reps.core has zero third-party dependencies, so no install step.
+        working-directory: backend/apps/reps
+        run: python -m unittest discover -s tests -t . -v

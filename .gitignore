@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / frontend (Phase 2)
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+.turbo/
+.pnpm-store/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+*.swp
+
+# Frappe/bench runtime (never commit a site)
+sites/
+*.sql
+*.sql.gz

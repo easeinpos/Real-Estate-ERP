@@ -1,0 +1,33 @@
+{
+ "doctype": "DocType",
+ "name": "Payment Schedule Item",
+ "module": "Real Estate",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "sequence",
+  "payment_type",
+  "label",
+  "due_date",
+  "due_amount",
+  "paid_amount",
+  "paid_date",
+  "reference",
+  "outstanding",
+  "status"
+ ],
+ "fields": [
+  {"fieldname": "sequence", "fieldtype": "Int", "label": "#", "in_list_view": 1, "columns": 1, "read_only": 1},
+  {"fieldname": "payment_type", "fieldtype": "Select", "label": "Type", "in_list_view": 1, "columns": 2, "options": "Booking\nDown Payment\nInstallment\nMilestone\nPossession"},
+  {"fieldname": "label", "fieldtype": "Data", "label": "Payment", "in_list_view": 1, "columns": 2},
+  {"fieldname": "due_date", "fieldtype": "Date", "label": "Due Date", "in_list_view": 1, "columns": 2},
+  {"fieldname": "due_amount", "fieldtype": "Currency", "label": "Due Amount", "in_list_view": 1, "columns": 2, "options": "currency"},
+  {"fieldname": "paid_amount", "fieldtype": "Currency", "label": "Paid", "options": "currency", "default": "0"},
+  {"fieldname": "paid_date", "fieldtype": "Date", "label": "Paid Date"},
+  {"fieldname": "reference", "fieldtype": "Data", "label": "Reference"},
+  {"fieldname": "outstanding", "fieldtype": "Currency", "label": "Outstanding", "options": "currency", "read_only": 1},
+  {"fieldname": "status", "fieldtype": "Select", "label": "Status", "in_list_view": 1, "columns": 1, "options": "Pending\nPartial\nPaid\nOverdue", "default": "Pending"}
+ ],
+ "permissions": []
+}

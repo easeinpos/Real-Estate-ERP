@@ -1,0 +1,45 @@
+{
+ "doctype": "DocType",
+ "name": "Booking",
+ "module": "Real Estate",
+ "naming_rule": "By \"Naming Series\" field",
+ "autoname": "field:booking_no",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "booking_no",
+  "customer",
+  "project",
+  "unit",
+  "booking_date",
+  "column_break_pricing",
+  "currency",
+  "standard_price",
+  "discount",
+  "net_amount",
+  "status",
+  "section_schedule",
+  "payment_schedule"
+ ],
+ "fields": [
+  {"fieldname": "booking_no", "fieldtype": "Data", "label": "Booking No", "unique": 1, "reqd": 1, "in_list_view": 1},
+  {"fieldname": "customer", "fieldtype": "Link", "label": "Customer", "options": "Customer", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "project", "fieldtype": "Link", "label": "Project", "options": "Project", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "unit", "fieldtype": "Link", "label": "Unit", "options": "Item", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "booking_date", "fieldtype": "Date", "label": "Sell Date", "reqd": 1},
+  {"fieldname": "column_break_pricing", "fieldtype": "Column Break"},
+  {"fieldname": "currency", "fieldtype": "Link", "label": "Currency", "options": "Currency", "reqd": 1, "default": "PKR"},
+  {"fieldname": "standard_price", "fieldtype": "Currency", "label": "Standard Price", "options": "currency", "reqd": 1},
+  {"fieldname": "discount", "fieldtype": "Currency", "label": "Discount", "options": "currency", "default": "0"},
+  {"fieldname": "net_amount", "fieldtype": "Currency", "label": "Net Amount", "options": "currency", "read_only": 1},
+  {"fieldname": "status", "fieldtype": "Select", "label": "Status", "options": "Draft\nActive\nCompleted\nCancelled\nTransferred", "default": "Draft", "in_list_view": 1},
+  {"fieldname": "section_schedule", "fieldtype": "Section Break", "label": "Payment Schedule"},
+  {"fieldname": "payment_schedule", "fieldtype": "Table", "label": "Payment Schedule", "options": "Payment Schedule Item"}
+ ],
+ "permissions": [
+  {"role": "Sales Officer", "read": 1, "write": 1, "create": 1, "submit": 1},
+  {"role": "Accounts Officer", "read": 1, "write": 1},
+  {"role": "Manager", "read": 1, "write": 1, "submit": 1, "cancel": 1, "amend": 1}
+ ]
+}
