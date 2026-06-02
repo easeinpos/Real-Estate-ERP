@@ -72,6 +72,17 @@ Consequences:
 posts to the GL. It imports `frappe` lazily, inside functions, so importing the
 module for tooling/docs never requires a running site.
 
+**Implementation note — the BFF (`bff/`).** The gateway is built in
+dependency-free stdlib Python and **imports `reps.core` directly**, so the
+browser's instant schedule preview and the server's authoritative persistence
+run the *same* code (no second money implementation). It talks to a pluggable
+`RepsBackend`: `InMemoryBackend` for local/CI (which makes the whole platform —
+and the tenant-isolation tests — runnable without ERPNext) and `FrappeBackend`
+for production (one Frappe site per tenant, ADR-0002). The diagram's "BFF" box is
+this service; choosing stdlib Python over a Node/TS gateway kept the engine
+single-sourced and the system runnable in one process for verification. The
+custom SPA (`frontend/`) is a no-build static app served by the BFF.
+
 ## 3. Multi-tenancy
 
 **Chosen model: Frappe multi-site (one site per tenant).** See

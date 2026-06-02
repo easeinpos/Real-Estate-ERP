@@ -1,4 +1,4 @@
-name: backend-tests
+name: tests
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   pull_request:
 
 jobs:
-  core-domain-tests:
+  tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,7 +16,13 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Run framework-independent domain test suite
-        # reps.core has zero third-party dependencies, so no install step.
+      # Both suites are framework-independent (stdlib only) — no install step.
+      - name: Domain engine tests
         working-directory: backend/apps/reps
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: BFF + tenant-isolation tests
+        working-directory: bff
+        env:
+          REPS_PBKDF2_ROUNDS: "1"
         run: python -m unittest discover -s tests -t . -v

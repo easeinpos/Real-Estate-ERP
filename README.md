@@ -20,40 +20,49 @@ CNIC / Emirates ID, RTL).
 
 ## Current status
 
-This repository currently contains a **working, fully-tested Phase-1 core** plus
-the architecture and scaffolding the rest of the build slots into. The brief is
-large (a full multi-vertical SaaS ERP); this is the first vertical slice built
-for depth and correctness rather than broad-but-broken breadth.
+The platform is **runnable end-to-end today** — `make run` starts the gateway +
+frontend and you can log in, brand-aware sidebar and all, create a booking that
+generates a reconciled Payment Schedule, collect a payment that produces a
+"Transaction Successful" e-receipt, print branded documents, and manage tenants
+from the super-admin console. **127 tests pass with zero third-party
+dependencies** (79 domain-engine + 48 gateway/integration, incl. the
+tenant-isolation acceptance test).
 
-### Implemented & tested (79 unit tests, zero external dependencies)
+### Domain engine — `reps.core` (pure Python, no Frappe)
 
-| Area | Module | What it does |
-| --- | --- | --- |
-| **Money** | `reps.core.money` | Exact integer-minor-unit money (no float error), PKR/AED, reference-accurate formatting (`1,000,000.00`), exact allocation/splitting |
-| **Installment engine** ⭐ | `reps.core.payment_schedule` | Generates the booking Payment Schedule from a configurable plan; **guarantees reconciliation** (net = sum of all lines); statuses + Statement-of-Account totals; approved rescheduling |
-| **Collection** | `reps.core.collection` | Payment allocation across installments (partial / advance / multi-line / targeted), overpayment credit, e-receipt breakdown |
-| **Notices** | `reps.core.notices` | Demand → Reminder → Final → cancellation ladder (Pakistan 15/30-day cadence), full overdue breakdown |
-| **Localization** | `reps.core.localization` | CNIC + Emirates ID (Luhn) + TRN validation/formatting, MSISDN normalization, RTL helpers |
-| **Dates** | `reps.core.dates` | Month-stepping due dates with short-month clamping, reference-accurate (`10-Sep-2028`) |
+| Module | What it does |
+| --- | --- |
+| **Installment engine** ⭐ `payment_schedule` | Plan → Payment Schedule; **guarantees reconciliation** (net = Σ lines); statuses + Statement totals; rescheduling |
+| **Money** `money` | Exact integer-minor-unit money (no float error), PKR/AED, `1,000,000.00` formatting, exact allocation |
+| **Collection** `collection` | Payment allocation (partial / advance / multi-line / targeted), overpayment credit, e-receipt breakdown |
+| **Notices** `notices` | Demand → Reminder → Final → cancellation ladder (PK 15/30-day cadence) |
+| **Localization** `localization` | CNIC + Emirates ID (Luhn) + TRN, MSISDN, RTL helpers |
 
-The engine is verified against the exact reference booking `test-0001`
-(1000 sqft commercial, standard 1,000,000 − discount 100,000 = **net 900,000**,
-booking money 20,000 + **29 × 30,000** + possession 10,000).
+Verified against the reference booking `test-0001` (net 900,000 = booking 20,000
++ 29 × 30,000 + possession 10,000).
 
-### Scaffolded (structure + illustrative glue, needs a running site to execute)
+### BFF gateway + SPA — `bff/` + `frontend/` (stdlib-only, runs anywhere)
 
-- Headless Frappe app layout (`backend/apps/reps/`) with `hooks.py`, modules,
-  and the whitelisted API surface (`reps.api.bookings`) wiring the engine to
-  ERPNext persistence + GL posting.
-- Two representative DocTypes (`Booking`, `Payment Schedule Item`).
+| Capability | Status |
+| --- | --- |
+| **Multi-tenant isolation** — per-tenant scoped stores, proven by tests (§12) | ✅ |
+| **Auth** (PBKDF2 + bearer sessions), **RBAC** (9 roles, granular perms), **audit trail**, **rate limiting** | ✅ |
+| **Booking flow** — live schedule preview → create → collect payment → GL posting (simulated) + e-receipt | ✅ |
+| **Document generation** — Payment Schedule, Booking Form (Office/Client + T&C), Statement, e-Receipt — branded, localized, **RTL** | ✅ |
+| **Super-admin console** — provision/suspend tenants, plans, usage, **SaaS billing** | ✅ |
+| **Customer portal** — record-scoped self-service | ✅ |
+| **Pluggable backend** — `InMemoryBackend` (dev/CI) + `FrappeBackend` adapter (production headless ERPNext) | ✅ / 🟡 |
 
-### Planned (mapped in [`docs/roadmap.md`](docs/roadmap.md))
+> The gateway reuses the **exact same `reps.core` engine** as the Frappe app —
+> one source of truth for all money math (ADR-0003). In production the
+> `FrappeBackend` adapter routes each tenant to its own ERPNext site; for local
+> and CI runs the `InMemoryBackend` makes everything operational without ERPNext.
 
-- BFF (typed API gateway, tenant isolation, RBAC, audit) — Node/TS
-- Custom frontend SPA (Next.js / React / Tailwind, PWA, RTL) — the only UI users see
-- Document generation service (Payment Schedule, Booking Form O/C copies,
-  Statement of Account, receipts, notices) — pixel-accurate to the samples
-- Remaining DocTypes, the three full sidebars, super-admin console, billing
+### Next (mapped in [`docs/roadmap.md`](docs/roadmap.md))
+
+- Wire the `FrappeBackend` adapter to a live bench (complete DocTypes end-to-end).
+- Remaining lighter modules (Leads, Tasks, Maps, Finance vouchers, Leases, HR).
+- Online payments, deep WhatsApp/social lead APIs, gov registrations (Phase 2/3).
 
 ---
 
@@ -62,43 +71,67 @@ booking money 20,000 + **29 × 30,000** + possession 10,000).
 ```
 .
 ├── README.md
-├── Makefile                      # `make test`
-├── docs/
-│   ├── architecture.md           # headless ERPNext, multi-tenancy, integration
-│   ├── domain-model.md           # DocTypes mapping the real-estate domain (§3)
-│   ├── payment-schedule-engine.md# deep dive on the installment engine (§4)
-│   ├── roadmap.md                # phasing + acceptance-criteria traceability
-│   └── adr/                       # architecture decision records
-├── backend/
-│   └── apps/
-│       └── reps/                  # the headless Frappe/ERPNext custom app
-│           ├── reps/
-│           │   ├── core/          # PURE domain logic — no Frappe import ⭐
-│           │   ├── api/           # whitelisted endpoints (thin Frappe glue)
-│           │   ├── real_estate/   # DocType definitions
-│           │   └── hooks.py
-│           └── tests/             # stdlib unittest suite (runs anywhere)
-└── frontend/                      # (Phase 2 — see roadmap)
+├── Makefile                       # make run | make test
+├── docs/                          # architecture, domain model, ADRs, roadmap
+├── backend/apps/reps/             # headless Frappe/ERPNext custom app
+│   ├── reps/
+│   │   ├── core/                  # PURE domain logic — no Frappe import ⭐
+│   │   ├── api/                   # whitelisted endpoints (thin Frappe glue)
+│   │   ├── real_estate/           # DocType definitions
+│   │   └── hooks.py
+│   └── tests/                     # 79 engine tests (stdlib)
+├── bff/                           # the gateway/API the SPA talks to (stdlib only)
+│   ├── reps_bff/
+│   │   ├── app.py                 # dispatcher: auth→ratelimit→tenant→RBAC→audit
+│   │   ├── backend/               # pluggable store: memory.py + frappe.py adapter
+│   │   ├── services/              # booking/collection/platform orchestration
+│   │   ├── documents/             # branded, localized, RTL HTML/PDF templates
+│   │   ├── api/                   # handlers + routes + sidebar
+│   │   ├── auth · rbac · audit · ratelimit · tenancy
+│   │   └── seed.py                # demo tenants/users/projects/units
+│   └── tests/                     # 48 tests incl. test_tenant_isolation.py (§12)
+└── frontend/                      # no-build SPA (index.html · app.js · styles.css)
 ```
 
 The critical design choice: **all domain logic lives in `reps/core` with no
-Frappe dependency**, so it is authoritative, testable in milliseconds, and
-reusable by both the Frappe workers and the frontend preview path.
+Frappe dependency** — so the Frappe workers *and* the BFF gateway share one
+authoritative engine, testable in milliseconds.
 
 ---
 
-## Running the tests
+## Running the app
 
-No network, no `pip install`, no running ERPNext required — the core is pure
-Python stdlib:
+No `pip install`, no `npm install`, no running ERPNext — stdlib Python only:
 
 ```bash
-make test
-# or
-cd backend/apps/reps && python3 -m unittest discover -s tests -t .
+make run        # starts the BFF + frontend on http://127.0.0.1:8080
 ```
 
-Expected: `Ran 79 tests ... OK`.
+Open <http://127.0.0.1:8080> and sign in with a demo login (password
+`demo1234`):
+
+| Workspace | User | Role | Try |
+| --- | --- | --- | --- |
+| `gfs` | `sara` | Sales Officer | New Booking → live schedule preview → create |
+| `gfs` | `ali` | Accounts Officer | open a booking → collect payment → e-receipt; print documents |
+| `gfs` | `kamran` | Collection Officer | Collection aging + Notices ladder |
+| `gfs` | `khalid` | Customer | the self-service Portal (own records only) |
+| `gfs` | `admin` | Tenant Admin | everything above + audit trail |
+| Platform | `owner` | Super Admin | provision/suspend tenants, plans, usage, billing |
+
+Switch the top-bar language to **اردو/العربية** to flip the UI and documents to
+RTL. A second tenant `skyline` (UAE / AED) demonstrates isolation + the other
+market.
+
+## Running the tests
+
+```bash
+make test       # 127 tests: 79 domain engine + 48 gateway/integration
+```
+
+Expected: two `OK` blocks. The gateway suite includes
+`bff/tests/test_tenant_isolation.py` — the §12 acceptance test proving Tenant A
+cannot read Tenant B's data through any endpoint.
 
 ---
 
